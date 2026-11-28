@@ -22,7 +22,6 @@ class AdminGroupDetailActivity : AppCompatActivity() {
     private lateinit var adapter: MemberAdapter
     private var conversationId: Long = 0
     private var groupTitle: String = ""
-    private var isDefaultGroup: Boolean = false
     private val memberIds = linkedSetOf<Long>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,10 +35,8 @@ class AdminGroupDetailActivity : AppCompatActivity() {
 
         conversationId = intent.getLongExtra(EXTRA_ID, 0L)
         groupTitle = intent.getStringExtra(EXTRA_TITLE) ?: "群聊"
-        isDefaultGroup = intent.getBooleanExtra(EXTRA_IS_DEFAULT, false)
         binding.toolbar.title = groupTitle
         binding.toolbar.setNavigationOnClickListener { finish() }
-        binding.dissolveButton.visibility = if (isDefaultGroup) android.view.View.GONE else android.view.View.VISIBLE
         binding.dissolveButton.setOnClickListener { confirmDissolve() }
 
         adapter = MemberAdapter { member -> confirmRemove(member) }
@@ -185,13 +182,11 @@ class AdminGroupDetailActivity : AppCompatActivity() {
     companion object {
         private const val EXTRA_ID = "conversation_id"
         private const val EXTRA_TITLE = "conversation_title"
-        private const val EXTRA_IS_DEFAULT = "is_default"
 
-        fun intent(context: Context, conversationId: Long, title: String, isDefault: Boolean = false): Intent {
+        fun intent(context: Context, conversationId: Long, title: String): Intent {
             return Intent(context, AdminGroupDetailActivity::class.java).apply {
                 putExtra(EXTRA_ID, conversationId)
                 putExtra(EXTRA_TITLE, title)
-                putExtra(EXTRA_IS_DEFAULT, isDefault)
             }
         }
     }

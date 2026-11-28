@@ -73,6 +73,7 @@ async def send_message(
         payload.type,
         content=content,
         image_url=payload.image_url,
+        thumb_url=payload.thumb_url,
         client_msg_id=payload.client_msg_id,
     )
     if created:

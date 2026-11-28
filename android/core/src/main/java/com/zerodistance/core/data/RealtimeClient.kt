@@ -12,6 +12,7 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import java.net.URLEncoder
+import kotlin.random.Random
 
 data class WsEvent(
     val type: String,
@@ -31,6 +32,7 @@ object RealtimeClient {
     @Volatile private var socket: WebSocket? = null
     @Volatile private var shouldReconnect = true
     @Volatile private var reconnectScheduled = false
+    private var reconnectAttempt = 0
 
     fun connect() {
         if (socket != null) return
@@ -48,6 +50,7 @@ object RealtimeClient {
     fun disconnect() {
         shouldReconnect = false
         reconnectScheduled = false
+        reconnectAttempt = 0
         handler.removeCallbacksAndMessages(null)
         socket?.close(1000, "client closed")
         socket = null
@@ -56,16 +59,20 @@ object RealtimeClient {
     private fun scheduleReconnect() {
         if (!shouldReconnect || reconnectScheduled) return
         reconnectScheduled = true
+        val backoff = minOf(30_000L, 3_000L shl minOf(reconnectAttempt, 3))
+        val delayMs = backoff + Random.nextLong(0, 1_000)
+        reconnectAttempt += 1
         handler.postDelayed({
             reconnectScheduled = false
             socket = null
             connect()
-        }, 3000)
+        }, delayMs)
     }
 
     private val listener = object : WebSocketListener() {
         override fun onOpen(webSocket: WebSocket, response: Response) {
             reconnectScheduled = false
+            reconnectAttempt = 0
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {

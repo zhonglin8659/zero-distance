@@ -54,6 +54,9 @@ class MainActivity : AppCompatActivity() {
     private var cityMinAge: Int? = null
     private var cityMaxAge: Int? = null
     private var citySearchJob: Job? = null
+    private var conversationReloadJob: Job? = null
+    private var conversationLoadInFlight = false
+    private var conversationLoadPending = false
 
     private val pickAvatar = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) uploadAvatar(uri)
@@ -67,10 +70,12 @@ class MainActivity : AppCompatActivity() {
         chatsAdapter = ConversationAdapter(
             onClick = { openConversation(it) },
             onLongClick = { confirmDelete(it) },
+            currentUserId = SessionStore.userId,
         )
         groupsAdapter = ConversationAdapter(
             onClick = { openConversation(it) },
             onLongClick = { confirmDelete(it) },
+            currentUserId = SessionStore.userId,
         )
         binding.rvChats.layoutManager = LinearLayoutManager(this)
         binding.rvChats.adapter = chatsAdapter
@@ -101,8 +106,13 @@ class MainActivity : AppCompatActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 RealtimeClient.events.collect { event ->
                     when (event.type) {
-                        "message.new", "message.deleted", "conversation.changed" ->
-                            loadConversations()
+                        "message.new" -> {
+                            val message = event.message
+                            val applied = message != null &&
+                                (chatsAdapter.applyMessage(message) || groupsAdapter.applyMessage(message))
+                            if (!applied) scheduleConversationReload()
+                        }
+                        "message.deleted", "conversation.changed" -> scheduleConversationReload()
                         "user.banned" -> {
                             showToast(this@MainActivity, "账号已被封禁，请联系平台管理员")
                             AuthRepository.logout()
@@ -438,7 +448,20 @@ class MainActivity : AppCompatActivity() {
         startActivity(PlatformDetailActivity.intent(this, card))
     }
 
+    private fun scheduleConversationReload() {
+        conversationReloadJob?.cancel()
+        conversationReloadJob = lifecycleScope.launch {
+            delay(400)
+            loadConversations()
+        }
+    }
+
     private fun loadConversations() {
+        if (conversationLoadInFlight) {
+            conversationLoadPending = true
+            return
+        }
+        conversationLoadInFlight = true
         lifecycleScope.launch {
             try {
                 val conversations = ApiClient.api.conversations()
@@ -460,6 +483,11 @@ class MainActivity : AppCompatActivity() {
             } finally {
                 binding.swipeChats.isRefreshing = false
                 binding.swipeGroups.isRefreshing = false
+                conversationLoadInFlight = false
+                if (conversationLoadPending) {
+                    conversationLoadPending = false
+                    loadConversations()
+                }
             }
         }
     }

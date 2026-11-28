@@ -25,7 +25,6 @@ data class TokenResponse(
     @SerializedName("token_type") val tokenType: String = "bearer",
     @SerializedName("expires_in") val expiresIn: Long = 0,
     val user: User,
-    @SerializedName("default_group_id") val defaultGroupId: Long? = null,
 )
 
 data class Message(
@@ -37,6 +36,7 @@ data class Message(
     val type: String,
     val content: String? = null,
     @SerializedName("image_url") val imageUrl: String? = null,
+    @SerializedName("thumb_url") val thumbUrl: String? = null,
     @SerializedName("client_msg_id") val clientMsgId: String? = null,
     @SerializedName("created_at") val createdAt: String? = null,
     val deleted: Boolean = false,
@@ -49,7 +49,6 @@ data class Conversation(
     val peer: User? = null,
     @SerializedName("member_count") val memberCount: Int = 0,
     @SerializedName("unread_count") val unreadCount: Int = 0,
-    @SerializedName("is_default") val isDefault: Boolean = false,
     @SerializedName("created_at") val createdAt: String? = null,
     @SerializedName("last_message") val lastMessage: Message? = null,
 )
@@ -67,7 +66,12 @@ data class SyncResponse(
     @SerializedName("has_more") val hasMore: Boolean = false,
 )
 
-data class UploadResponse(val url: String, val width: Int? = null, val height: Int? = null)
+data class UploadResponse(
+    val url: String,
+    @SerializedName("thumb_url") val thumbUrl: String? = null,
+    val width: Int? = null,
+    val height: Int? = null,
+)
 
 data class DMCreateRequest(@SerializedName("target_user_id") val targetUserId: Long)
 
@@ -75,6 +79,7 @@ data class SendMessageRequest(
     val type: String,
     val content: String? = null,
     @SerializedName("image_url") val imageUrl: String? = null,
+    @SerializedName("thumb_url") val thumbUrl: String? = null,
     @SerializedName("client_msg_id") val clientMsgId: String? = null,
 )
 

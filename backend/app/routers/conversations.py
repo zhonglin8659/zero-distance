@@ -3,12 +3,12 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.deps import get_current_user
-from app.models import Conversation, ConversationMember, User
+from app.models import Conversation, ConversationMember, Message, User
 from app.schemas import (
     ConversationOut,
     DMCreateRequest,
@@ -17,6 +17,7 @@ from app.schemas import (
 )
 from app.serializers import (
     conversation_to_out,
+    conversation_to_out_fast,
     platform_service_user,
     public_user_out,
 )
@@ -52,19 +53,103 @@ async def list_conversations(
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> list[ConversationOut]:
+    # 一次查出会话、当前用户成员关系最后一条消息；避免按会话循环查询。
     result = await db.execute(
-        select(ConversationMember, Conversation)
-        .join(Conversation, Conversation.id == ConversationMember.conversation_id)
-        .where(ConversationMember.user_id == user.id)
+        select(Conversation, ConversationMember.last_read_id, Message)
+        .join(
+            ConversationMember,
+            and_(
+                ConversationMember.conversation_id == Conversation.id,
+                ConversationMember.user_id == user.id,
+            ),
+        )
+        .outerjoin(Message, Message.id == Conversation.last_message_id)
+        .where(ConversationMember.hidden.is_(False))
         .order_by(Conversation.last_message_at.desc().nullslast(), Conversation.id.desc())
     )
+    rows = result.all()
+    if not rows:
+        return []
+
+    conversations = [row[0] for row in rows]
+    last_messages = {row[0].id: row[2] for row in rows}
+    conversation_ids = [conversation.id for conversation in conversations]
+
+    # 一条聚合查询算出所有会话的未读数。
+    unread_result = await db.execute(
+        select(Message.conversation_id, func.count())
+        .join(
+            ConversationMember,
+            and_(
+                ConversationMember.conversation_id == Message.conversation_id,
+                ConversationMember.user_id == user.id,
+            ),
+        )
+        .where(
+            Message.conversation_id.in_(conversation_ids),
+            Message.id > ConversationMember.last_read_id,
+            Message.deleted_at.is_(None),
+        )
+        .group_by(Message.conversation_id)
+    )
+    unread_counts = {cid: int(count) for cid, count in unread_result.all()}
+
+    # 私聊只取对方一个用户，不再加载整个群成员列表。
+    dm_ids = [c.id for c in conversations if c.conv_type == "dm"]
+    peers: dict[int, User] = {}
+    if dm_ids:
+        peer_stmt = (
+            select(ConversationMember.conversation_id, User)
+            .join(User, User.id == ConversationMember.user_id)
+            .where(
+                ConversationMember.conversation_id.in_(dm_ids),
+                ConversationMember.user_id != user.id,
+            )
+            .order_by(ConversationMember.conversation_id, User.id)
+        )
+        if user.role != "super_admin":
+            peer_stmt = peer_stmt.where(User.is_shadow.is_(False))
+        for conversation_id, peer in (await db.execute(peer_stmt)).all():
+            peers.setdefault(conversation_id, peer)
+
+    # 群聊只取成员数，不把 User 行拉回 Python。
+    group_ids = [c.id for c in conversations if c.conv_type == "group"]
+    member_counts: dict[int, int] = {}
+    if group_ids:
+        count_stmt = (
+            select(ConversationMember.conversation_id, func.count())
+            .join(User, User.id == ConversationMember.user_id)
+            .where(ConversationMember.conversation_id.in_(group_ids))
+            .group_by(ConversationMember.conversation_id)
+        )
+        if user.role != "super_admin":
+            count_stmt = count_stmt.where(User.is_shadow.is_(False))
+        member_counts = {
+            conversation_id: int(count)
+            for conversation_id, count in (await db.execute(count_stmt)).all()
+        }
+
     output: list[ConversationOut] = []
-    for member, conversation in result.all():
-        if member.hidden:
-            continue
+    for conversation in conversations:
+        last_message = last_messages.get(conversation.id)
+        unread_count = unread_counts.get(conversation.id, 0)
+        if conversation.conv_type == "dm":
+            peer = peers.get(conversation.id)
+            peer_out = public_user_out(peer) if peer else platform_service_user()
+            title = peer_out.nickname
+            member_count = 2
+        else:
+            peer_out = None
+            title = conversation.title or "群聊"
+            member_count = member_counts.get(conversation.id, 0)
         output.append(
-            await _conversation_out_for_user(
-                db, conversation, user, member.last_read_id
+            conversation_to_out_fast(
+                conversation,
+                title,
+                peer_out,
+                member_count,
+                last_message,
+                unread_count,
             )
         )
     return output
@@ -117,7 +202,6 @@ async def create_dm(
         title=None,
         initiator_id=user.id,
         owner_id=None,
-        is_default=False,
     )
     db.add(conversation)
     await db.flush()

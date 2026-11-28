@@ -103,7 +103,7 @@ class MessageAdapter(
         } else if (message.type == "image") {
             b.contentText.visibility = View.GONE
             b.imageView.visibility = View.VISIBLE
-            b.imageView.load(fullImageUrl(message.imageUrl)) { crossfade(true) }
+            b.imageView.load(fullImageUrl(message.thumbUrl ?: message.imageUrl)) { crossfade(true) }
             b.imageView.setOnClickListener {
                 fullImageUrl(message.imageUrl)?.let { url ->
                     it.context.startActivity(ImagePreviewActivity.intent(it.context, url))

@@ -26,7 +26,6 @@ class Settings(BaseSettings):
     # 全新部署默认管理员账号/密码均为 admin；可用环境变量 ADMIN_PASSWORD 覆盖。
     admin_password: str = "admin"
 
-    default_group_title: str = "默认群聊"
     upload_dir: str = "uploads"
     max_image_mb: int = 10
 

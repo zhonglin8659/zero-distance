@@ -46,6 +46,7 @@ def message_to_public(message: Message) -> MessageOut:
         type=message.msg_type,
         content=None if deleted else message.content,
         image_url=None if deleted else message.image_url,
+        thumb_url=None if deleted else message.thumb_url,
         client_msg_id=message.client_msg_id,
         created_at=message.created_at,
         deleted=deleted,
@@ -63,6 +64,7 @@ def message_to_admin(message: Message) -> AdminMessageOut:
         type=message.msg_type,
         content=message.content,
         image_url=message.image_url,
+        thumb_url=message.thumb_url,
         client_msg_id=message.client_msg_id,
         created_at=message.created_at,
         deleted=message.deleted_at is not None,
@@ -102,7 +104,27 @@ def conversation_to_out(
         peer=peer,
         member_count=2 if conversation.conv_type == "dm" else len(visible_members),
         unread_count=max(0, unread_count),
-        is_default=conversation.is_default,
+        created_at=conversation.created_at,
+        last_message=message_to_public(last_message) if last_message else None,
+    )
+
+
+def conversation_to_out_fast(
+    conversation: Conversation,
+    title: str,
+    peer: UserOut | None,
+    member_count: int,
+    last_message: Message | None,
+    unread_count: int,
+) -> ConversationOut:
+    """Build a conversation row without loading all members (list endpoint)."""
+    return ConversationOut(
+        id=conversation.id,
+        type=conversation.conv_type,
+        title=title,
+        peer=peer,
+        member_count=member_count,
+        unread_count=max(0, unread_count),
         created_at=conversation.created_at,
         last_message=message_to_public(last_message) if last_message else None,
     )

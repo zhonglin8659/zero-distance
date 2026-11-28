@@ -30,7 +30,7 @@ from app.security import (
     verify_password,
 )
 from app.serializers import public_user_out
-from app.services import create_message, ensure_default_membership, is_service_terminated
+from app.services import is_service_terminated
 
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -95,7 +95,6 @@ async def device_auth(
     result = await db.execute(select(User).where(User.device_key == device_key))
     user = result.scalar_one_or_none()
     now = datetime.now(timezone.utc)
-    default_group_id: int | None = None
 
     if user is None:
         user = User(
@@ -111,18 +110,6 @@ async def device_auth(
         await db.flush()
 
         await _upsert_device(db, user, device_key, info)
-        group = await ensure_default_membership(db, user)
-        if group is not None:
-            default_group_id = group.id
-            await create_message(
-                db,
-                group,
-                None,
-                "system",
-                content=f"{user.nickname} 加入了群聊",
-                public_id="system",
-                sender_name="系统",
-            )
         await db.commit()
         await db.refresh(user)
     else:
@@ -139,9 +126,6 @@ async def device_auth(
 
         user.last_seen_at = now
         await _upsert_device(db, user, device_key, info)
-        group = await ensure_default_membership(db, user)
-        if group is not None:
-            default_group_id = group.id
         await db.commit()
         await db.refresh(user)
 
@@ -152,7 +136,6 @@ async def device_auth(
         access_token=token,
         expires_in=access_token_seconds(settings.access_token_expire_days),
         user=public_user_out(user),
-        default_group_id=default_group_id,
     )
 
 
@@ -314,5 +297,4 @@ async def login(
         access_token=token,
         expires_in=access_token_seconds(settings.access_token_expire_days),
         user=public_user_out(user),
-        default_group_id=None,
     )

@@ -48,7 +48,6 @@ from app.services import (
     broadcast_message_deleted,
     broadcast_message_new,
     create_message,
-    ensure_default_membership,
     get_conversation_members,
     get_last_message,
     get_max_message_id,
@@ -208,8 +207,6 @@ async def update_role(
     target.token_version += 1
     if payload.role == "platform":
         await remove_from_all_groups(db, target.id)
-    else:
-        await ensure_default_membership(db, target)
 
     await log_admin(
         db,
@@ -319,7 +316,6 @@ async def create_group(
         title=title,
         owner_id=admin.id,
         initiator_id=admin.id,
-        is_default=False,
     )
     db.add(conversation)
     await db.flush()
@@ -448,12 +444,10 @@ async def dissolve_group(
     admin: Annotated[User, Depends(require_admin)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
-    """解散群聊：删除群会话及其全部成员与消息（默认群聊不可解散）。"""
+    """解散群聊：删除群会话及其全部成员与消息。"""
     conversation = await _get_conversation(db, conversation_id)
     if conversation.conv_type != "group":
         raise HTTPException(status_code=400, detail="只有群聊可以解散")
-    if conversation.is_default:
-        raise HTTPException(status_code=400, detail="默认群聊不能解散")
 
     member_ids = await get_member_ids(db, conversation_id)
     title = conversation.title
@@ -684,7 +678,6 @@ async def send_admin_message(
             title=None,
             initiator_id=admin.id,
             owner_id=None,
-            is_default=False,
         )
         db.add(conversation)
         await db.flush()
@@ -718,6 +711,7 @@ async def send_admin_message(
         payload.type,
         content=content,
         image_url=payload.image_url,
+        thumb_url=payload.thumb_url,
         public_id="platform_service",
         sender_name="平台客服",
     )

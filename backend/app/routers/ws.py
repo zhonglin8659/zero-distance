@@ -29,19 +29,27 @@ async def websocket_endpoint(
 
         await manager.connect(user.id, websocket)
         try:
-            await websocket.send_json(
-                {"type": "ready", "user_id": user.id, "role": user.role}
+            await manager.send_to_connection(
+                user.id,
+                websocket,
+                {"type": "ready", "user_id": user.id, "role": user.role},
             )
             while True:
                 payload = await websocket.receive_json()
                 if payload.get("type") == "ping":
-                    await websocket.send_json({"type": "pong", "ts": int(time.time())})
+                    await manager.send_to_connection(
+                        user.id,
+                        websocket,
+                        {"type": "pong", "ts": int(time.time())},
+                    )
                 else:
-                    await websocket.send_json(
+                    await manager.send_to_connection(
+                        user.id,
+                        websocket,
                         {
                             "type": "error",
                             "detail": "WebSocket 只用于接收事件；发送消息请调用 HTTP 接口",
-                        }
+                        },
                     )
         except WebSocketDisconnect:
             pass

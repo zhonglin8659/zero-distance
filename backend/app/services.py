@@ -16,36 +16,6 @@ from app.models import (
 from app.realtime import manager
 
 
-async def get_default_group(db: AsyncSession) -> Conversation | None:
-    result = await db.execute(
-        select(Conversation)
-        .where(Conversation.is_default.is_(True))
-        .order_by(Conversation.id)
-        .limit(1)
-    )
-    return result.scalar_one_or_none()
-
-
-async def ensure_default_membership(db: AsyncSession, user: User) -> Conversation | None:
-    if user.role != "normal":
-        return None
-    group = await get_default_group(db)
-    if group is None:
-        return None
-    existing = await db.get(ConversationMember, (group.id, user.id))
-    if existing is None:
-        db.add(
-            ConversationMember(
-                conversation_id=group.id,
-                user_id=user.id,
-                member_role="member",
-                last_read_id=0,
-            )
-        )
-        await db.flush()
-    return group
-
-
 async def remove_from_all_groups(db: AsyncSession, user_id: int) -> None:
     group_ids = select(Conversation.id).where(Conversation.conv_type == "group")
     await db.execute(
@@ -140,6 +110,7 @@ async def create_message(
     msg_type: str,
     content: str | None = None,
     image_url: str | None = None,
+    thumb_url: str | None = None,
     client_msg_id: str | None = None,
     public_id: str | None = None,
     sender_name: str | None = None,
@@ -181,6 +152,7 @@ async def create_message(
         msg_type=msg_type,
         content=content,
         image_url=image_url,
+        thumb_url=thumb_url,
         client_msg_id=client_msg_id,
         created_at=created_at,
     )
@@ -191,7 +163,10 @@ async def create_message(
     # 新消息到达时，取消所有成员对该会话的“删除隐藏”，让会话重新出现在列表
     await db.execute(
         update(ConversationMember)
-        .where(ConversationMember.conversation_id == conversation.id)
+        .where(
+            ConversationMember.conversation_id == conversation.id,
+            ConversationMember.hidden.is_(True),
+        )
         .values(hidden=False)
     )
     await db.commit()

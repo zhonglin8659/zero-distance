@@ -37,7 +37,7 @@ python -m pip install -r requirements.txt
 
 - 接口文档：http://127.0.0.1:8010/docs
 - 健康检查：GET /health、GET /health/db
-- 启动时自动建表，并创建默认群聊与超级管理员（若不存在）
+- 启动时自动建表，并创建超级管理员（若不存在）
 
 ## 账号与角色
 
@@ -74,7 +74,7 @@ python -m pip install -r requirements.txt
 管理端（`/api/v1/admin`，均需超级管理员）：
 
 - 用户：GET `/users`、GET `/users/{id}`、POST `/users/{id}/ban|unban|role|approve|reject`
-- 群聊：GET/POST `/groups`、DELETE `/groups/{id}`（解散，默认群不可解散）、POST `/conversations/{id}/members`、DELETE `/conversations/{id}/members/{uid}`
+- 群聊：GET/POST `/groups`、DELETE `/groups/{id}`（解散）、POST `/conversations/{id}/members`、DELETE `/conversations/{id}/members/{uid}`
 - 消息：GET `/conversations/{id}/messages`、GET `/messages`、DELETE `/messages/{id}`、POST `/users/{id}/message`（以“平台客服”身份发送）
 - 私聊记录：GET `/dm-conversations`（查看用户之间的私聊）
 - 服务：GET `/service/status`、POST `/service/terminate`、POST `/service/restore`（二次确认 + 管理员密码；终止=封禁除管理员外所有用户并强制下线、禁止登录）

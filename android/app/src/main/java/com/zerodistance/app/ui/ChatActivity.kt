@@ -224,6 +224,7 @@ class ChatActivity : AppCompatActivity() {
                     SendMessageRequest(
                         type = "image",
                         imageUrl = upload.url,
+                        thumbUrl = upload.thumbUrl,
                         clientMsgId = UUID.randomUUID().toString()
                     )
                 )

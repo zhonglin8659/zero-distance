@@ -80,7 +80,7 @@ def main() -> None:
             ),
             200,
         ).json()
-        assert any(item["is_default"] for item in conversations), conversations
+        assert isinstance(conversations, list)
 
         # 普通用户不能建群、不能拉人
         expect(
@@ -91,15 +91,6 @@ def main() -> None:
             ),
             403,
         )
-        expect(
-            client.post(
-                f"{BASE_URL}/api/v1/conversations/{conversations[0]['id']}/members",
-                json={"user_ids": [user_b["id"]]},
-                headers=auth_header(token_a),
-            ),
-            403,
-        )
-
         # 普通用户之间可以私聊
         dm = expect(
             client.post(
@@ -109,6 +100,15 @@ def main() -> None:
             ),
             201,
         ).json()
+        # 普通用户不能往已有会话里拉人
+        expect(
+            client.post(
+                f"{BASE_URL}/api/v1/conversations/{dm['id']}/members",
+                json={"user_ids": [user_c["id"]]},
+                headers=auth_header(token_a),
+            ),
+            403,
+        )
         message = expect(
             client.post(
                 f"{BASE_URL}/api/v1/conversations/{dm['id']}/messages",
@@ -293,12 +293,18 @@ def main() -> None:
             200,
         ).json()
         assert upload["url"].startswith("/uploads/")
+        assert upload["thumb_url"].startswith("/uploads/")
+        expect(
+            client.get(f"{BASE_URL}{upload['thumb_url']}", headers=auth_header(token_a)),
+            200,
+        )
         expect(
             client.post(
                 f"{BASE_URL}/api/v1/conversations/{dm['id']}/messages",
                 json={
                     "type": "image",
                     "image_url": upload["url"],
+                    "thumb_url": upload["thumb_url"],
                     "client_msg_id": uuid.uuid4().hex,
                 },
                 headers=auth_header(token_a),

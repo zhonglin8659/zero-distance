@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.zerodistance.app.R
 import com.zerodistance.core.data.Conversation
+import com.zerodistance.core.data.Message
 import com.zerodistance.app.databinding.ItemConversationBinding
 import com.zerodistance.core.util.avatarColorFor
 import com.zerodistance.core.util.formatTime
@@ -19,6 +20,7 @@ import com.zerodistance.core.util.messagePreview
 class ConversationAdapter(
     private val onClick: (Conversation) -> Unit,
     private val onLongClick: (Conversation) -> Unit = {},
+    private val currentUserId: Long = 0,
 ) : RecyclerView.Adapter<ConversationAdapter.Holder>() {
 
     private val items = mutableListOf<Conversation>()
@@ -27,6 +29,29 @@ class ConversationAdapter(
         items.clear()
         items.addAll(list)
         notifyDataSetChanged()
+    }
+
+    /** Applies a WebSocket message locally instead of reloading the whole list. */
+    fun applyMessage(message: Message): Boolean {
+        val index = items.indexOfFirst { it.id == message.conversationId }
+        if (index < 0) return false
+        val current = items[index]
+        val unread = if (message.senderId == null || message.senderId == currentUserId) {
+            current.unreadCount
+        } else {
+            current.unreadCount + 1
+        }
+        val updated = current.copy(lastMessage = message, unreadCount = unread)
+        if (index == 0) {
+            items[0] = updated
+            notifyItemChanged(0)
+        } else {
+            items.removeAt(index)
+            items.add(0, updated)
+            notifyItemMoved(index, 0)
+            notifyItemChanged(0)
+        }
+        return true
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {

@@ -80,7 +80,7 @@ class AdminActivity : AppCompatActivity() {
             onLongClick = { conversation -> confirmDeleteConversation(conversation) },
         )
         groupAdapter = GroupAdapter { group ->
-            startActivity(AdminGroupDetailActivity.intent(this, group.id, group.title, group.isDefault))
+            startActivity(AdminGroupDetailActivity.intent(this, group.id, group.title))
         }
         userAdapter = AdminUserAdapter(
             onClick = { user ->

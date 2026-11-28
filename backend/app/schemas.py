@@ -88,7 +88,6 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     expires_in: int
     user: UserOut
-    default_group_id: int | None = None
 
 
 class AdminTokenResponse(BaseModel):
@@ -107,6 +106,7 @@ class MessageOut(BaseModel):
     type: str
     content: str | None = None
     image_url: str | None = None
+    thumb_url: str | None = None
     client_msg_id: str | None = None
     created_at: datetime
     deleted: bool = False
@@ -124,7 +124,6 @@ class ConversationOut(BaseModel):
     peer: UserOut | None = None
     member_count: int = 0
     unread_count: int = 0
-    is_default: bool = False
     created_at: datetime
     last_message: MessageOut | None = None
 
@@ -150,6 +149,7 @@ class MessageCreateRequest(BaseModel):
     type: Literal["text", "image"]
     content: str | None = Field(default=None, max_length=4000)
     image_url: str | None = Field(default=None, max_length=512)
+    thumb_url: str | None = Field(default=None, max_length=512)
     client_msg_id: str | None = Field(default=None, max_length=64)
 
     @model_validator(mode="after")
@@ -160,6 +160,8 @@ class MessageCreateRequest(BaseModel):
             raise ValueError("图片消息必须提供 image_url")
         if self.image_url and not self.image_url.startswith("/uploads/"):
             raise ValueError("image_url 必须来自本服务上传接口")
+        if self.thumb_url and not self.thumb_url.startswith("/uploads/"):
+            raise ValueError("thumb_url 必须来自本服务上传接口")
         return self
 
 
@@ -167,6 +169,7 @@ class AdminMessageCreateRequest(BaseModel):
     type: Literal["text", "image"] = "text"
     content: str | None = Field(default=None, max_length=4000)
     image_url: str | None = Field(default=None, max_length=512)
+    thumb_url: str | None = Field(default=None, max_length=512)
 
     @model_validator(mode="after")
     def validate_payload(self) -> "AdminMessageCreateRequest":
@@ -176,6 +179,8 @@ class AdminMessageCreateRequest(BaseModel):
             raise ValueError("图片消息必须提供 image_url")
         if self.image_url and not self.image_url.startswith("/uploads/"):
             raise ValueError("image_url 必须来自本服务上传接口")
+        if self.thumb_url and not self.thumb_url.startswith("/uploads/"):
+            raise ValueError("thumb_url 必须来自本服务上传接口")
         return self
 
 
@@ -225,6 +230,7 @@ class AdminMessageOut(BaseModel):
     type: str
     content: str | None = None
     image_url: str | None = None
+    thumb_url: str | None = None
     client_msg_id: str | None = None
     created_at: datetime
     deleted: bool = False
@@ -270,6 +276,7 @@ class SyncResponse(BaseModel):
 
 class UploadOut(BaseModel):
     url: str
+    thumb_url: str | None = None
     width: int | None = None
     height: int | None = None
 

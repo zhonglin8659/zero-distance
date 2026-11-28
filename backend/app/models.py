@@ -172,6 +172,7 @@ class Message(Base):
     msg_type: Mapped[str] = mapped_column("type", String(16), default="text", nullable=False)
     content: Mapped[str | None] = mapped_column(Text, nullable=True)
     image_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    thumb_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
     client_msg_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, server_default=func.now(), nullable=False

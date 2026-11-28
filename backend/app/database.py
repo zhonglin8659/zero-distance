@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from typing import AsyncIterator
 
 from sqlalchemy import text
@@ -7,6 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.orm import DeclarativeBase
 
 from app.config import settings
+
+
+logger = logging.getLogger(__name__)
 
 
 class Base(DeclarativeBase):
@@ -51,7 +55,36 @@ _USER_MIGRATIONS = (
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS bio text",
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS bio_images jsonb",
     "ALTER TABLE conversation_members ADD COLUMN IF NOT EXISTS hidden boolean NOT NULL DEFAULT false",
+    "ALTER TABLE messages ADD COLUMN IF NOT EXISTS thumb_url varchar(512)",
 )
+
+
+_DEFAULT_GROUP_SUFFIX = "（已停用）"
+
+
+async def _retire_default_groups(conn) -> None:
+    """把历史默认群移出所有用户的会话列表，保留消息供管理员后续处理。"""
+    result = await conn.execute(
+        text("SELECT id, title FROM conversations WHERE is_default = true")
+    )
+    rows = result.all()
+    for conversation_id, title in rows:
+        await conn.execute(
+            text("DELETE FROM conversation_members WHERE conversation_id = :cid"),
+            {"cid": conversation_id},
+        )
+        new_title = title or "默认群聊"
+        if not new_title.endswith(_DEFAULT_GROUP_SUFFIX):
+            new_title = new_title[:120] + _DEFAULT_GROUP_SUFFIX
+        await conn.execute(
+            text(
+                "UPDATE conversations SET is_default = false, title = :title "
+                "WHERE id = :cid"
+            ),
+            {"title": new_title, "cid": conversation_id},
+        )
+    if rows:
+        logger.info("retired %s legacy default group(s)", len(rows))
 
 
 async def init_db() -> None:
@@ -61,6 +94,7 @@ async def init_db() -> None:
         await conn.run_sync(Base.metadata.create_all)
         for stmt in _USER_MIGRATIONS:
             await conn.execute(text(stmt))
+        await _retire_default_groups(conn)
 
 
 async def close_db() -> None:
