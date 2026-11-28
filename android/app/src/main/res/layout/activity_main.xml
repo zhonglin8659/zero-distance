@@ -1,0 +1,480 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:background="@color/colorSurface"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="@color/white"
+        android:elevation="1dp"
+        app:subtitleTextColor="@color/colorOnSurfaceVariant"
+        app:titleTextColor="@color/colorOnSurface" />
+
+    <LinearLayout
+        android:id="@+id/announcementBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/bubbleOut"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="7dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="公告"
+            android:textColor="@color/white"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:background="@drawable/bg_chip"
+            android:backgroundTint="@color/colorPrimary"
+            android:paddingStart="7dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="7dp"
+            android:paddingBottom="2dp" />
+
+        <TextView
+            android:id="@+id/announcementText"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:ellipsize="marquee"
+            android:marqueeRepeatLimit="marquee_forever"
+            android:scrollHorizontally="true"
+            android:singleLine="true"
+            android:textColor="@color/colorPrimary"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- 聊天 -->
+        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+            android:id="@+id/swipeChats"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvChats"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="8dp" />
+
+                <TextView
+                    android:id="@+id/emptyChats"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:text="@string/empty_conversations"
+                    android:textColor="@color/colorOnSurfaceVariant"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+        <!-- 群聊 -->
+        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+            android:id="@+id/swipeGroups"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvGroups"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="8dp" />
+
+                <TextView
+                    android:id="@+id/emptyGroups"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:text="@string/empty_groups"
+                    android:textColor="@color/colorOnSurfaceVariant"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+        <!-- 同城 -->
+        <LinearLayout
+            android:id="@+id/localView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/white"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="8dp">
+
+                <EditText
+                    android:id="@+id/citySearch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_input"
+                    android:hint="搜索昵称 / 爱好"
+                    android:inputType="text"
+                    android:minHeight="42dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:singleLine="true"
+                    android:textColor="@color/colorOnSurface"
+                    android:textColorHint="@color/colorOnSurfaceVariant"
+                    android:textSize="14sp" />
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButtonToggleGroup
+                            android:id="@+id/genderGroup"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:checkedButton="@id/genderAll"
+                            app:selectionRequired="true"
+                            app:singleSelection="true">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/genderAll"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="38dp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="不限性别"
+                                android:textSize="12sp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/genderFemale"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="38dp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="女生"
+                                android:textSize="12sp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/genderMale"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="38dp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="男生"
+                                android:textSize="12sp" />
+                        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButtonToggleGroup
+                            android:id="@+id/ageGroup"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:checkedButton="@id/ageAll"
+                            app:selectionRequired="true"
+                            app:singleSelection="true">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/ageAll"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="38dp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="不限年龄"
+                                android:textSize="12sp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/age18"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="38dp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="18-25"
+                                android:textSize="12sp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/age26"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="38dp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="26-35"
+                                android:textSize="12sp" />
+
+                        </com.google.android.material.button.MaterialButtonToggleGroup>
+                    </LinearLayout>
+                </HorizontalScrollView>
+            </LinearLayout>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+                    android:id="@+id/citySwipe"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent">
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/rvCity"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:clipToPadding="false"
+                            android:paddingStart="6dp"
+                            android:paddingEnd="6dp"
+                            android:paddingTop="6dp"
+                            android:paddingBottom="12dp" />
+
+                        <TextView
+                            android:id="@+id/emptyCity"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:text="暂无符合条件的平台用户"
+                            android:textColor="@color/colorOnSurfaceVariant"
+                            android:textSize="14sp"
+                            android:visibility="gone" />
+                    </FrameLayout>
+                </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+            </FrameLayout>
+        </LinearLayout>
+
+        <!-- 我 -->
+        <ScrollView
+            android:id="@+id/meView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/divider"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical"
+                        android:padding="22dp">
+
+                        <FrameLayout
+                            android:layout_width="84dp"
+                            android:layout_height="84dp">
+
+                            <TextView
+                                android:id="@+id/meAvatar"
+                                android:layout_width="84dp"
+                                android:layout_height="84dp"
+                                android:background="@drawable/bg_avatar"
+                                android:gravity="center"
+                                android:textColor="@color/white"
+                                android:textSize="30sp"
+                                android:textStyle="bold" />
+
+                            <com.google.android.material.imageview.ShapeableImageView
+                                android:id="@+id/meAvatarImage"
+                                android:layout_width="84dp"
+                                android:layout_height="84dp"
+                                android:contentDescription="头像"
+                                android:scaleType="centerCrop"
+                                android:visibility="gone"
+                                app:shapeAppearanceOverlay="@style/CircleImage" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:id="@+id/meName"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:textColor="@color/colorOnSurface"
+                            android:textSize="19sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/meRole"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:textColor="@color/colorOnSurfaceVariant"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/divider"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <LinearLayout android:id="@+id/rowNickname" style="@style/MeRow">
+                            <TextView style="@style/MeRowLabel" android:text="修改昵称" />
+                            <TextView android:id="@+id/valNickname" style="@style/MeRowValue" />
+                            <TextView style="@style/MeRowArrow" android:text="›" />
+                        </LinearLayout>
+                        <View style="@style/MeRowDivider" />
+
+                        <LinearLayout android:id="@+id/rowAvatar" style="@style/MeRow">
+                            <TextView style="@style/MeRowLabel" android:text="设置头像" />
+                            <TextView android:id="@+id/valAvatar" style="@style/MeRowValue" />
+                            <TextView style="@style/MeRowArrow" android:text="›" />
+                        </LinearLayout>
+                        <View style="@style/MeRowDivider" />
+
+                        <LinearLayout android:id="@+id/rowPassword" style="@style/MeRow">
+                            <TextView style="@style/MeRowLabel" android:text="修改密码" />
+                            <TextView style="@style/MeRowArrow" android:text="›" />
+                        </LinearLayout>
+                        <View style="@style/MeRowDivider" />
+
+                        <LinearLayout android:id="@+id/rowGender" style="@style/MeRow">
+                            <TextView style="@style/MeRowLabel" android:text="性别" />
+                            <TextView android:id="@+id/valGender" style="@style/MeRowValue" />
+                            <TextView style="@style/MeRowArrow" android:text="›" />
+                        </LinearLayout>
+                        <View style="@style/MeRowDivider" />
+
+                        <LinearLayout android:id="@+id/rowAge" style="@style/MeRow">
+                            <TextView style="@style/MeRowLabel" android:text="年龄" />
+                            <TextView android:id="@+id/valAge" style="@style/MeRowValue" />
+                            <TextView style="@style/MeRowArrow" android:text="›" />
+                        </LinearLayout>
+                        <View style="@style/MeRowDivider" />
+
+                        <LinearLayout android:id="@+id/rowHeight" style="@style/MeRow">
+                            <TextView style="@style/MeRowLabel" android:text="身高" />
+                            <TextView android:id="@+id/valHeight" style="@style/MeRowValue" />
+                            <TextView style="@style/MeRowArrow" android:text="›" />
+                        </LinearLayout>
+                        <View style="@style/MeRowDivider" />
+
+                        <LinearLayout android:id="@+id/rowWeight" style="@style/MeRow">
+                            <TextView style="@style/MeRowLabel" android:text="体重" />
+                            <TextView android:id="@+id/valWeight" style="@style/MeRowValue" />
+                            <TextView style="@style/MeRowArrow" android:text="›" />
+                        </LinearLayout>
+                        <View style="@style/MeRowDivider" />
+
+                        <LinearLayout android:id="@+id/rowHobbies" style="@style/MeRow">
+                            <TextView style="@style/MeRowLabel" android:text="爱好" />
+                            <TextView android:id="@+id/valHobbies" style="@style/MeRowValue" />
+                            <TextView style="@style/MeRowArrow" android:text="›" />
+                        </LinearLayout>
+                        <View style="@style/MeRowDivider" />
+
+                        <LinearLayout android:id="@+id/rowBio" style="@style/MeRow">
+                            <TextView style="@style/MeRowLabel" android:text="简介（文字+图片）" />
+                            <TextView android:id="@+id/valBio" style="@style/MeRowValue" />
+                            <TextView style="@style/MeRowArrow" android:text="›" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/logoutButton"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="18dp"
+                    android:text="退出登录"
+                    android:textColor="@color/danger"
+                    app:cornerRadius="12dp"
+                    app:strokeColor="@color/danger" />
+            </LinearLayout>
+        </ScrollView>
+    </FrameLayout>
+
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/navView"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/white"
+        app:elevation="8dp"
+        app:itemIconTint="@color/bottom_nav_item"
+        app:itemTextColor="@color/bottom_nav_item"
+        app:labelVisibilityMode="labeled"
+        app:menu="@menu/menu_bottom_nav" />
+</LinearLayout>

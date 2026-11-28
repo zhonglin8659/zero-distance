@@ -1,0 +1,39 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+server.log
+server.err.log
+*.log
+backend/.tmp*
+
+# ---- Secrets / local env (templates *.example 保留) ----
+.env
+.env.production
+backend/.env
+backend/.env.production
+
+# ---- Runtime data ----
+uploads/
+backend/uploads/
+
+# ---- Android / Gradle ----
+android/.gradle/
+android/.gradle-home/
+android/.android-home/
+android/.tmp/
+android/.avd/
+android/.kotlin/
+android/build/
+android/*/build/
+android/local.properties
+*.apk
+*.aab
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+.idea/
+*.iml

@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.production.example
+uploads/
+tests/
+server.log
+server.err.log
+.git/
+.venv/
+venv/
+.idea/
+run.ps1
+README.md

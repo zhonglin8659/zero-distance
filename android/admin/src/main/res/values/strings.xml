@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">零距离管理</string>
+    <string name="admin_subtitle">管理控制台</string>
+    <string name="admin_title">平台管理</string>
+    <string name="admin_login">管理员登录</string>
+    <string name="admin_username">管理员账号</string>
+    <string name="admin_password">密码</string>
+    <string name="login">登录</string>
+    <string name="logout">退出登录</string>
+    <string name="users">用户</string>
+    <string name="groups">群聊</string>
+    <string name="create_group">创建群聊</string>
+    <string name="group_title">群名称</string>
+    <string name="add_members">添加成员</string>
+    <string name="view_messages">查看消息</string>
+    <string name="dissolve_group">解散群聊</string>
+    <string name="private_chats">私聊记录</string>
+    <string name="no_messages">暂无消息</string>
+    <string name="search_messages">搜索消息</string>
+    <string name="admin_login_footer">仅限授权管理员使用</string>
+</resources>

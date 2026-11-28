@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#2F6BFF</color>
+    <color name="colorPrimaryDark">#1E4FD1</color>
+    <color name="colorSecondary">#5B8CFF</color>
+    <color name="colorSurface">#F6F8FC</color>
+    <color name="colorOnSurface">#182033</color>
+    <color name="colorOnSurfaceVariant">#7A8499</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="bubbleIn">#FFFFFF</color>
+    <color name="bubbleOut">#DCE8FF</color>
+    <color name="danger">#D14343</color>
+    <color name="success">#1F9D55</color>
+    <color name="divider">#E8ECF3</color>
+    <color name="avatarBlue">#2F6BFF</color>
+    <color name="avatarGreen">#1F9D55</color>
+    <color name="avatarOrange">#E58E26</color>
+    <color name="avatarPurple">#7B61FF</color>
+    <color name="chatBackground">#EDEDED</color>
+</resources>

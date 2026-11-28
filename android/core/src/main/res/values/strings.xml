@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">零距离</string>
+    <string name="app_subtitle">私密沟通，简单一点</string>
+    <string name="login_failed">连接失败，请检查网络后重试</string>
+    <string name="retry">重试</string>
+    <string name="conversations">消息</string>
+    <string name="new_chat">发起会话</string>
+    <string name="search_user">搜索用户</string>
+    <string name="send">发送</string>
+    <string name="image">图片</string>
+    <string name="input_hint">输入消息…</string>
+    <string name="empty_conversations">还没有会话</string>
+    <string name="empty_users">没有可联系的用户</string>
+</resources>

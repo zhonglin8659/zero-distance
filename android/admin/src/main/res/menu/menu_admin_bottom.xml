@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_chats"  android:icon="@drawable/ic_nav_chat"  android:title="聊天" />
+    <item android:id="@+id/nav_groups" android:icon="@drawable/ic_nav_group" android:title="群聊" />
+    <item android:id="@+id/nav_users"  android:icon="@drawable/ic_nav_users" android:title="用户" />
+    <item android:id="@+id/nav_me"     android:icon="@drawable/ic_nav_me"    android:title="我" />
+</menu>
