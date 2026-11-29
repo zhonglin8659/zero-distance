@@ -42,6 +42,21 @@ def _user_me_out(user: User) -> UserMeOut:
     )
 
 
+def _platform_card_out(user: User) -> PlatformCardOut:
+    return PlatformCardOut(
+        id=user.id,
+        nickname=user.nickname,
+        avatar_url=user.avatar_url,
+        gender=user.gender,
+        age=user.age,
+        height=user.height,
+        weight=user.weight,
+        hobbies=user.hobbies,
+        bio=user.bio,
+        bio_images=user.bio_images,
+    )
+
+
 @router.get("/me", response_model=UserMeOut)
 async def get_me(
     user: Annotated[User, Depends(get_current_user)],
@@ -154,21 +169,32 @@ async def city_users(
     stmt = stmt.order_by(User.id.desc()).limit(limit)
     result = await db.execute(stmt)
     rows = list(result.scalars().all())
-    return [
-        PlatformCardOut(
-            id=row.id,
-            nickname=row.nickname,
-            avatar_url=row.avatar_url,
-            gender=row.gender,
-            age=row.age,
-            height=row.height,
-            weight=row.weight,
-            hobbies=row.hobbies,
-            bio=row.bio,
-            bio_images=row.bio_images,
+    return [_platform_card_out(row) for row in rows]
+
+
+@router.get("/{user_id}/card", response_model=PlatformCardOut)
+async def get_user_platform_card(
+    user_id: int,
+    user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> PlatformCardOut:
+    """按用户 ID 返回平台用户资料卡（用户端从会话进入平台用户主页使用）。"""
+    if user.role != "normal":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="当前角色不能查看用户资料",
         )
-        for row in rows
-    ]
+    target = await db.get(User, user_id)
+    if (
+        target is None
+        or target.is_shadow
+        or target.role != "platform"
+        or target.status != "active"
+        or target.review_status != "approved"
+    ):
+        raise HTTPException(status_code=404, detail="用户不存在")
+    return _platform_card_out(target)
+
 
 @router.get("/{user_id}", response_model=UserOut)
 async def get_user(

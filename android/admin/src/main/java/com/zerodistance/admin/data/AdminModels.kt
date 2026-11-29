@@ -67,6 +67,10 @@ data class AnnouncementCreateRequest(
     val content: String,
 )
 
+data class AnnouncementUpdateRequest(
+    val content: String,
+)
+
 data class ConversationParticipant(
     val id: Long,
     val nickname: String,
@@ -90,4 +94,52 @@ data class ServiceTerminateRequest(val password: String)
 data class PlatformServiceStatus(
     val terminated: Boolean = false,
     @SerializedName("terminated_at") val terminatedAt: String? = null,
+)
+
+
+data class PaymentQr(
+    val id: Long,
+    val method: String,
+    @SerializedName("image_url") val imageUrl: String,
+    val note: String? = null,
+    val enabled: Boolean = false,
+    @SerializedName("created_at") val createdAt: String? = null,
+)
+
+data class PaymentQrCreateRequest(
+    val method: String,
+    @SerializedName("image_url") val imageUrl: String,
+    val note: String? = null,
+)
+
+data class PaymentQrUpdateRequest(
+    @SerializedName("image_url") val imageUrl: String? = null,
+    val note: String? = null,
+    val enabled: Boolean? = null,
+)
+
+data class AdminTransaction(
+    val id: Long,
+    @SerializedName("conversation_id") val conversationId: Long,
+    @SerializedName("initiator_id") val initiatorId: Long,
+    @SerializedName("initiator_nickname") val initiatorNickname: String = "",
+    @SerializedName("payer_id") val payerId: Long,
+    @SerializedName("payer_nickname") val payerNickname: String = "",
+    @SerializedName("amount_cents") val amountCents: Long,
+    val status: String,
+    @SerializedName("payment_method") val paymentMethod: String? = null,
+    @SerializedName("created_at") val createdAt: String? = null,
+    @SerializedName("updated_at") val updatedAt: String? = null,
+    @SerializedName("accepted_at") val acceptedAt: String? = null,
+    @SerializedName("paid_at") val paidAt: String? = null,
+    @SerializedName("rejected_at") val rejectedAt: String? = null,
+)
+
+data class AdminTransactionSummary(
+    @SerializedName("total_count") val totalCount: Int = 0,
+    @SerializedName("paid_count") val paidCount: Int = 0,
+    @SerializedName("accepted_count") val acceptedCount: Int = 0,
+    @SerializedName("pending_count") val pendingCount: Int = 0,
+    @SerializedName("rejected_count") val rejectedCount: Int = 0,
+    @SerializedName("paid_total_cents") val paidTotalCents: Long = 0,
 )

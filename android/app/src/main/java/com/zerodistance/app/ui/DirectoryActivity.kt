@@ -79,7 +79,9 @@ class DirectoryActivity : AppCompatActivity() {
                         conversation.id,
                         conversation.title.ifBlank { nickname },
                         conversation.type,
-                        conversation.memberCount
+                        conversation.memberCount,
+                        conversation.peer?.id ?: 0L,
+                        conversation.peer?.role
                     )
                 )
             } catch (e: Exception) {

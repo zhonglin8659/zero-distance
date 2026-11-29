@@ -113,6 +113,24 @@ class MainActivity : AppCompatActivity() {
                             if (!applied) scheduleConversationReload()
                         }
                         "message.deleted", "conversation.changed" -> scheduleConversationReload()
+                        "transaction.new", "transaction.updated" -> {
+                            val tx = event.transaction
+                            if (tx != null) {
+                                if (tx.payerId == SessionStore.userId &&
+                                    (tx.status == "pending" || tx.status == "accepted")
+                                ) {
+                                    TransactionFlow.handleIncoming(this@MainActivity, tx)
+                                } else if (tx.initiatorId == SessionStore.userId) {
+                                    val hint = when (tx.status) {
+                                        "accepted" -> "对方已接受交易，等待支付"
+                                        "paid" -> "对方已支付完成"
+                                        "rejected" -> "对方已拒绝本次交易"
+                                        else -> null
+                                    }
+                                    if (hint != null) showToast(this@MainActivity, hint)
+                                }
+                            }
+                        }
                         "user.banned" -> {
                             showToast(this@MainActivity, "账号已被封禁，请联系平台管理员")
                             AuthRepository.logout()
@@ -143,6 +161,7 @@ class MainActivity : AppCompatActivity() {
         refreshProfile()
         RealtimeClient.connect()
         loadConversations()
+        loadPendingTransactions()
     }
 
     private fun applyRoleUi() {
@@ -383,7 +402,6 @@ class MainActivity : AppCompatActivity() {
             Tab.LOCAL -> getString(R.string.tab_local)
             Tab.ME -> getString(R.string.tab_me)
         }
-        binding.toolbar.subtitle = if (tab == Tab.CHATS) SessionStore.nickname else ""
 
         if (tab == Tab.ME) refreshProfile()
         if (tab == Tab.LOCAL) loadCity()
@@ -499,7 +517,9 @@ class MainActivity : AppCompatActivity() {
                 conversation.id,
                 conversation.title,
                 conversation.type,
-                conversation.memberCount
+                conversation.memberCount,
+                conversation.peer?.id ?: 0L,
+                conversation.peer?.role
             )
         )
     }
@@ -528,6 +548,16 @@ class MainActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) {
                 showToast(this@MainActivity, AuthRepository.readableError(e))
+            }
+        }
+    }
+
+    private fun loadPendingTransactions() {
+        lifecycleScope.launch {
+            try {
+                ApiClient.api.pendingTransactions()
+                    .forEach { TransactionFlow.handleIncoming(this@MainActivity, it) }
+            } catch (_: Exception) {
             }
         }
     }

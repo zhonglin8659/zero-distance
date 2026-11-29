@@ -31,6 +31,23 @@ async def is_member(db: AsyncSession, conversation_id: int, user_id: int) -> boo
     return member is not None
 
 
+async def is_cross_role_conversation(
+    db: AsyncSession, conversation_id: int
+) -> bool:
+    """判断会话是否同时包含普通用户和平台用户（忽略管理员/影子账号）。"""
+    result = await db.execute(
+        select(User.role)
+        .join(ConversationMember, ConversationMember.user_id == User.id)
+        .where(
+            ConversationMember.conversation_id == conversation_id,
+            User.is_shadow.is_(False),
+            User.role.in_(("normal", "platform")),
+        )
+    )
+    roles = {row[0] for row in result.all()}
+    return "normal" in roles and "platform" in roles
+
+
 async def get_member_row(
     db: AsyncSession, conversation_id: int, user_id: int
 ) -> ConversationMember | None:

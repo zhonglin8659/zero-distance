@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.deps import get_current_user
+from app.contact_filter import detect_contacts, describe_block
 from app.models import Conversation, Message, User
 from app.schemas import (
     DeletionOut,
@@ -22,6 +23,7 @@ from app.services import (
     create_message,
     get_member_row,
     get_user_conversation_ids,
+    is_cross_role_conversation,
 )
 
 
@@ -65,6 +67,15 @@ async def send_message(
     content = payload.content.strip() if payload.content else None
     if payload.type == "text" and not content:
         raise HTTPException(status_code=400, detail="文字消息内容不能为空")
+
+    if payload.type == "text" and content:
+        if await is_cross_role_conversation(db, conversation_id):
+            categories = detect_contacts(content)
+            if categories:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=describe_block(categories),
+                )
 
     message, created = await create_message(
         db,

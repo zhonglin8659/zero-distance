@@ -32,6 +32,9 @@
         <activity android:name=".ui.AdminGroupDetailActivity" android:exported="false" />
         <activity android:name=".ui.AdminPendingActivity" android:exported="false" />
         <activity android:name=".ui.AdminAnnouncementActivity" android:exported="false" />
+        <activity android:name=".ui.AdminFundActivity" android:exported="false" />
+        <activity android:name=".ui.AdminPaymentQrActivity" android:exported="false" />
+        <activity android:name=".ui.AdminTransactionsActivity" android:exported="false" />
         <activity android:name=".ui.AdminPrivateChatsActivity" android:exported="false" />
     </application>
 </manifest>

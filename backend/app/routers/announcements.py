@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.deps import get_current_user, require_admin
 from app.models import Announcement, User, utcnow
-from app.schemas import AnnouncementCreateRequest, AnnouncementOut
+from app.schemas import AnnouncementCreateRequest, AnnouncementOut, AnnouncementUpdateRequest
 
 
 router = APIRouter(tags=["announcements"])
@@ -112,6 +112,40 @@ async def publish_announcement(
     await db.commit()
     await db.refresh(row)
     return _out(row)
+
+
+@router.patch("/admin/announcements/{announcement_id}", response_model=AnnouncementOut)
+async def update_announcement(
+    announcement_id: int,
+    payload: AnnouncementUpdateRequest,
+    admin: Annotated[User, Depends(require_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> AnnouncementOut:
+    row = await db.get(Announcement, announcement_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="公告不存在")
+    content = payload.content.strip()
+    if not content:
+        raise HTTPException(status_code=400, detail="公告内容不能为空")
+    row.content = content
+    row.updated_at = utcnow()
+    await db.commit()
+    await db.refresh(row)
+    return _out(row)
+
+
+@router.delete("/admin/announcements/{announcement_id}")
+async def delete_announcement(
+    announcement_id: int,
+    admin: Annotated[User, Depends(require_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> dict:
+    row = await db.get(Announcement, announcement_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="公告不存在")
+    await db.delete(row)
+    await db.commit()
+    return {"ok": True}
 
 
 @router.post("/admin/announcements/{announcement_id}/stop", response_model=AnnouncementOut)

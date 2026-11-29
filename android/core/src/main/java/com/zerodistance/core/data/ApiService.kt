@@ -43,6 +43,9 @@ interface ApiService {
     @GET("api/v1/users/directory")
     suspend fun directory(@Query("q") query: String? = null): List<User>
 
+    @GET("api/v1/users/{id}/card")
+    suspend fun platformCard(@Path("id") userId: Long): PlatformCard
+
     @GET("api/v1/conversations")
     suspend fun conversations(): List<Conversation>
 
@@ -88,4 +91,25 @@ interface ApiService {
         @Query("deleted_after") deletedAfter: String? = null,
         @Query("limit") limit: Int = 500,
     ): SyncResponse
+
+    @GET("api/v1/payment-qr/enabled")
+    suspend fun enabledPaymentQr(@Query("method") method: String): PaymentQr?
+
+    @POST("api/v1/transactions")
+    suspend fun createTransaction(@Body body: TransactionCreateRequest): Transaction
+
+    @GET("api/v1/transactions/pending")
+    suspend fun pendingTransactions(): List<Transaction>
+
+    @POST("api/v1/transactions/{id}/reject")
+    suspend fun rejectTransaction(@Path("id") transactionId: Long): Transaction
+
+    @POST("api/v1/transactions/{id}/accept")
+    suspend fun acceptTransaction(
+        @Path("id") transactionId: Long,
+        @Body body: TransactionAcceptRequest,
+    ): Transaction
+
+    @POST("api/v1/transactions/{id}/paid")
+    suspend fun payTransaction(@Path("id") transactionId: Long): Transaction
 }

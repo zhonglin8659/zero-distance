@@ -11,7 +11,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.database import SessionLocal, close_db, get_db, init_db
-from app.routers import admin, announcements, auth, conversations, media, messages, uploads, users, ws
+from app.routers import (
+    admin,
+    announcements,
+    auth,
+    conversations,
+    media,
+    messages,
+    payments,
+    transactions,
+    uploads,
+    users,
+    ws,
+)
 from app.seed import seed_defaults
 
 
@@ -46,6 +58,8 @@ app.include_router(messages.router, prefix=settings.api_prefix)
 app.include_router(uploads.router, prefix=settings.api_prefix)
 app.include_router(admin.router, prefix=settings.api_prefix)
 app.include_router(announcements.router, prefix=settings.api_prefix)
+app.include_router(payments.router, prefix=settings.api_prefix)
+app.include_router(transactions.router, prefix=settings.api_prefix)
 app.include_router(ws.router, prefix=settings.api_prefix)
 
 settings.upload_path.mkdir(parents=True, exist_ok=True)

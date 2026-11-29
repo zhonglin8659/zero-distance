@@ -22,6 +22,7 @@ data class WsEvent(
     val silent: Boolean = false,
     val reason: String? = null,
     val role: String? = null,
+    val transaction: Transaction? = null,
 )
 
 object RealtimeClient {
@@ -127,6 +128,12 @@ object RealtimeClient {
                     reason = obj.string("reason"),
                 )
                 "auth.failed" -> WsEvent(type = type, reason = obj.string("reason"))
+                "transaction.new", "transaction.updated" -> WsEvent(
+                    type = type,
+                    transaction = obj.get("transaction")?.let {
+                        ApiClient.gson.fromJson(it, Transaction::class.java)
+                    },
+                )
                 else -> WsEvent(type = type)
             }
         }.getOrNull()

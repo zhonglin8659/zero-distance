@@ -8,7 +8,7 @@ import com.zerodistance.app.databinding.ItemCityPhotoBinding
 import com.zerodistance.core.util.fullImageUrl
 
 class CityPhotoAdapter(
-    private val onClick: (String) -> Unit,
+    private val onClick: (Int) -> Unit,
 ) : RecyclerView.Adapter<CityPhotoAdapter.Holder>() {
 
     private val items = mutableListOf<String>()
@@ -29,7 +29,10 @@ class CityPhotoAdapter(
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val url = items[position]
         holder.binding.root.load(fullImageUrl(url))
-        holder.binding.root.setOnClickListener { onClick(url) }
+        holder.binding.root.setOnClickListener {
+            val pos = holder.bindingAdapterPosition
+            if (pos != RecyclerView.NO_POSITION) onClick(pos)
+        }
     }
 
     override fun getItemCount(): Int = items.size

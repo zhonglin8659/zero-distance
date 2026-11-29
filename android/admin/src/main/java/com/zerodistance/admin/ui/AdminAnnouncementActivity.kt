@@ -12,6 +12,7 @@ import com.zerodistance.admin.R
 import com.zerodistance.admin.data.AdminRepository
 import com.zerodistance.admin.data.AdminSessionStore
 import com.zerodistance.admin.data.AnnouncementCreateRequest
+import com.zerodistance.admin.data.AnnouncementUpdateRequest
 import com.zerodistance.admin.databinding.ActivityAdminAnnouncementBinding
 import com.zerodistance.admin.ui.adapters.AdminAnnouncementAdapter
 import com.zerodistance.core.data.Announcement
@@ -33,7 +34,11 @@ class AdminAnnouncementActivity : AppCompatActivity() {
         setContentView(binding.root)
         binding.toolbar.setNavigationOnClickListener { finish() }
 
-        adapter = AdminAnnouncementAdapter { showActions(it) }
+        adapter = AdminAnnouncementAdapter(
+            onEdit = { showEditDialog(it) },
+            onDelete = { confirmDelete(it) },
+            onTogglePublish = { togglePublish(it) },
+        )
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
         binding.recyclerView.adapter = adapter
 
@@ -107,19 +112,74 @@ class AdminAnnouncementActivity : AppCompatActivity() {
         }
     }
 
-    private fun showActions(item: Announcement) {
-        val labels = if (item.status == "published") {
-            arrayOf("停止发布")
-        } else {
-            arrayOf("发布公告")
+    private fun togglePublish(item: Announcement) {
+        if (item.status == "published") stop(item) else publish(item)
+    }
+
+    private fun showEditDialog(item: Announcement) {
+        val input = EditText(this).apply {
+            setText(item.content)
+            setSelection(item.content.length)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            minLines = 3
+            maxLines = 6
         }
         AlertDialog.Builder(this)
-            .setTitle(if (item.status == "published") "公告发布中" else "公告未发布")
-            .setItems(labels) { _, _ ->
-                if (item.status == "published") stop(item) else publish(item)
-            }
+            .setTitle("编辑公告内容")
+            .setView(input)
             .setNegativeButton("取消", null)
+            .setPositiveButton("保存") { _, _ ->
+                val content = input.text?.toString()?.trim().orEmpty()
+                if (content.isEmpty()) {
+                    showToast(this, "公告内容不能为空")
+                    return@setPositiveButton
+                }
+                if (content.length > 500) {
+                    showToast(this, "公告内容不能超过 500 字")
+                    return@setPositiveButton
+                }
+                updateContent(item, content)
+            }
             .show()
+    }
+
+    private fun updateContent(item: Announcement, content: String) {
+        val header = AdminSessionStore.adminHeader() ?: return
+        lifecycleScope.launch {
+            try {
+                AdminRepository.api.updateAnnouncement(
+                    header,
+                    item.id,
+                    AnnouncementUpdateRequest(content),
+                )
+                showToast(this@AdminAnnouncementActivity, "公告内容已更新")
+                load()
+            } catch (e: Exception) {
+                showToast(this@AdminAnnouncementActivity, AdminRepository.readableError(e))
+            }
+        }
+    }
+
+    private fun confirmDelete(item: Announcement) {
+        AlertDialog.Builder(this)
+            .setTitle("删除公告")
+            .setMessage("确定删除这条公告吗？删除后不可恢复。")
+            .setNegativeButton("取消", null)
+            .setPositiveButton("删除") { _, _ -> delete(item) }
+            .show()
+    }
+
+    private fun delete(item: Announcement) {
+        val header = AdminSessionStore.adminHeader() ?: return
+        lifecycleScope.launch {
+            try {
+                AdminRepository.api.deleteAnnouncement(header, item.id)
+                showToast(this@AdminAnnouncementActivity, "公告已删除")
+                load()
+            } catch (e: Exception) {
+                showToast(this@AdminAnnouncementActivity, AdminRepository.readableError(e))
+            }
+        }
     }
 
     private fun publish(item: Announcement) {

@@ -332,6 +332,9 @@ class AdminActivity : AppCompatActivity() {
         binding.rowAnnouncement.setOnClickListener {
             startActivity(Intent(this, AdminAnnouncementActivity::class.java))
         }
+        binding.rowFund.setOnClickListener {
+            startActivity(Intent(this, AdminFundActivity::class.java))
+        }
         binding.rowTerminate.setOnClickListener {
             if (serviceTerminated) confirmRestoreService() else confirmTerminateService()
         }

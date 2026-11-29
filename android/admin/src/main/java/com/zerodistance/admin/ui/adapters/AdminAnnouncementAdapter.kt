@@ -11,7 +11,9 @@ import com.zerodistance.core.data.Announcement
 import com.zerodistance.core.util.formatTime
 
 class AdminAnnouncementAdapter(
-    private val onClick: (Announcement) -> Unit,
+    private val onEdit: (Announcement) -> Unit,
+    private val onDelete: (Announcement) -> Unit,
+    private val onTogglePublish: (Announcement) -> Unit,
 ) : RecyclerView.Adapter<AdminAnnouncementAdapter.Holder>() {
 
     private val items = mutableListOf<Announcement>()
@@ -47,7 +49,10 @@ class AdminAnnouncementAdapter(
         }
         b.contentText.text = item.content
         b.timeText.text = formatTime(item.publishedAt ?: item.createdAt)
-        b.root.setOnClickListener { onClick(item) }
+        b.toggleButton.text = if (published) "停止发布" else "发布"
+        b.editButton.setOnClickListener { onEdit(item) }
+        b.deleteButton.setOnClickListener { onDelete(item) }
+        b.toggleButton.setOnClickListener { onTogglePublish(item) }
     }
 
     override fun getItemCount(): Int = items.size

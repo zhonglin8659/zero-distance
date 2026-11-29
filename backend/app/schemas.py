@@ -324,6 +324,10 @@ class AnnouncementCreateRequest(BaseModel):
     content: str = Field(min_length=1, max_length=500)
 
 
+class AnnouncementUpdateRequest(BaseModel):
+    content: str = Field(min_length=1, max_length=500)
+
+
 class AnnouncementOut(BaseModel):
     id: int
     audience: str
@@ -340,3 +344,75 @@ class ServiceTerminateRequest(BaseModel):
 class PlatformServiceStatusOut(BaseModel):
     terminated: bool
     terminated_at: datetime | None = None
+
+
+class PaymentQrOut(BaseModel):
+    id: int
+    method: str
+    image_url: str
+    note: str | None = None
+    enabled: bool = False
+    created_at: datetime
+
+
+class PaymentQrCreateRequest(BaseModel):
+    method: Literal["wechat", "alipay", "other"]
+    image_url: str = Field(min_length=1, max_length=512)
+    note: str | None = Field(default=None, max_length=255)
+
+    @model_validator(mode="after")
+    def validate_image(self) -> "PaymentQrCreateRequest":
+        if not self.image_url.startswith("/uploads/"):
+            raise ValueError("收款码图片地址无效")
+        return self
+
+
+class PaymentQrUpdateRequest(BaseModel):
+    image_url: str | None = Field(default=None, max_length=512)
+    note: str | None = Field(default=None, max_length=255)
+    enabled: bool | None = None
+
+    @model_validator(mode="after")
+    def validate_image(self) -> "PaymentQrUpdateRequest":
+        if self.image_url is not None and not self.image_url.startswith("/uploads/"):
+            raise ValueError("收款码图片地址无效")
+        return self
+
+
+class TransactionOut(BaseModel):
+    id: int
+    conversation_id: int
+    initiator_id: int
+    initiator_nickname: str
+    initiator_avatar_url: str | None = None
+    payer_id: int
+    payer_nickname: str
+    payer_avatar_url: str | None = None
+    amount_cents: int
+    status: str
+    payment_method: str | None = None
+    qr_image_url: str | None = None
+    qr_note: str | None = None
+    created_at: datetime
+    updated_at: datetime
+    accepted_at: datetime | None = None
+    paid_at: datetime | None = None
+    rejected_at: datetime | None = None
+
+
+class TransactionCreateRequest(BaseModel):
+    conversation_id: int
+    amount_cents: int = Field(ge=1, le=10_000_000)
+
+
+class TransactionAcceptRequest(BaseModel):
+    payment_method: Literal["wechat", "alipay", "other"]
+
+
+class TransactionSummaryOut(BaseModel):
+    total_count: int = 0
+    paid_count: int = 0
+    accepted_count: int = 0
+    pending_count: int = 0
+    rejected_count: int = 0
+    paid_total_cents: int = 0

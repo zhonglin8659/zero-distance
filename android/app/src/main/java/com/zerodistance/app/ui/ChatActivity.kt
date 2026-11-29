@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
@@ -18,6 +19,7 @@ import com.zerodistance.core.data.LastReadRequest
 import com.zerodistance.core.data.RealtimeClient
 import com.zerodistance.core.data.SendMessageRequest
 import com.zerodistance.core.data.SessionStore
+import com.zerodistance.app.R
 import com.zerodistance.app.databinding.ActivityChatBinding
 import com.zerodistance.app.ui.adapters.MessageAdapter
 import com.zerodistance.core.util.ImageCompressor
@@ -40,6 +42,7 @@ class ChatActivity : AppCompatActivity() {
     private var beforeId: Long? = null
     private var loadingOlder = false
     private var sending = false
+    private var openingProfile = false
 
     private val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) uploadAndSend(uri)
@@ -58,14 +61,18 @@ class ChatActivity : AppCompatActivity() {
         conversationType = intent.getStringExtra(EXTRA_TYPE) ?: "dm"
         val title = intent.getStringExtra(EXTRA_TITLE) ?: "会话"
         val memberCount = intent.getIntExtra(EXTRA_MEMBER_COUNT, 0)
+        val peerId = intent.getLongExtra(EXTRA_PEER_ID, 0L)
+        val peerRole = intent.getStringExtra(EXTRA_PEER_ROLE)
 
         binding.toolbar.title = title
         binding.toolbar.subtitle = if (conversationType == "group") {
             "群聊 · ${memberCount}人"
         } else {
-            "私聊"
+            ""
         }
         binding.toolbar.setNavigationOnClickListener { finish() }
+        setupPeerProfileLink(peerId, peerRole)
+        setupTransactionMenu(peerRole)
 
         layoutManager = LinearLayoutManager(this)
         adapter = MessageAdapter(SessionStore.userId, conversationType == "group")
@@ -101,6 +108,22 @@ class ChatActivity : AppCompatActivity() {
                                 adapter.markDeleted(mid)
                             }
                         }
+                        "transaction.new", "transaction.updated" -> {
+                            val tx = event.transaction
+                            if (tx != null && tx.conversationId == conversationId) {
+                                if (tx.payerId == SessionStore.userId) {
+                                    TransactionFlow.handleIncoming(this@ChatActivity, tx)
+                                } else if (tx.initiatorId == SessionStore.userId) {
+                                    val hint = when (tx.status) {
+                                        "accepted" -> "对方已接受交易，等待支付"
+                                        "paid" -> "对方已支付完成"
+                                        "rejected" -> "对方已拒绝本次交易"
+                                        else -> null
+                                    }
+                                    if (hint != null) showToast(this@ChatActivity, hint)
+                                }
+                            }
+                        }
                         "user.banned" -> {
                             showToast(this@ChatActivity, "账号已被封禁，请联系平台管理员")
                             AuthRepository.logout()
@@ -126,6 +149,7 @@ class ChatActivity : AppCompatActivity() {
                 beforeId = messages.firstOrNull()?.id
                 scrollToBottom()
                 markRead()
+                loadPendingTransactions()
             } catch (e: HttpException) {
                 if (e.code() == 401) {
                     AuthRepository.logout()
@@ -257,6 +281,72 @@ class ChatActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupPeerProfileLink(peerId: Long, peerRole: String?) {
+        if (conversationType != "dm" || peerRole != "platform" || peerId <= 0L) return
+        // Toolbar 的标题 TextView 并不会带 androidx.appcompat.R.id.title 这个 id，
+        // 因此不能用 findViewById 取，改为遍历子 View 精确匹配标题文本。
+        val titleView = findToolbarTitleView() ?: return
+        titleView.isClickable = true
+        titleView.isFocusable = true
+        titleView.setOnClickListener { openPeerProfile(peerId) }
+    }
+
+    private fun findToolbarTitleView(): TextView? {
+        val target = binding.toolbar.title?.toString().orEmpty()
+        for (i in 0 until binding.toolbar.childCount) {
+            val child = binding.toolbar.getChildAt(i)
+            if (child is TextView && target.isNotEmpty() && child.text?.toString() == target) {
+                return child
+            }
+        }
+        for (i in 0 until binding.toolbar.childCount) {
+            val child = binding.toolbar.getChildAt(i)
+            if (child is TextView && !child.text.isNullOrEmpty()) {
+                return child
+            }
+        }
+        return null
+    }
+
+    private fun openPeerProfile(peerId: Long) {
+        if (openingProfile) return
+        openingProfile = true
+        lifecycleScope.launch {
+            try {
+                val card = ApiClient.api.platformCard(peerId)
+                startActivity(PlatformDetailActivity.intent(this@ChatActivity, card, fromChat = true))
+            } catch (e: Exception) {
+                showToast(this@ChatActivity, AuthRepository.readableError(e))
+            } finally {
+                openingProfile = false
+            }
+        }
+    }
+
+    private fun setupTransactionMenu(peerRole: String?) {
+        if (!SessionStore.isPlatform || conversationType != "dm" || peerRole != "normal") return
+        binding.toolbar.inflateMenu(R.menu.menu_chat)
+        binding.toolbar.setOnMenuItemClickListener { item ->
+            if (item.itemId == R.id.action_transaction) {
+                TransactionFlow.createDialog(this, conversationId)
+                true
+            } else {
+                false
+            }
+        }
+    }
+
+    private fun loadPendingTransactions() {
+        lifecycleScope.launch {
+            try {
+                ApiClient.api.pendingTransactions()
+                    .filter { it.conversationId == conversationId }
+                    .forEach { TransactionFlow.handleIncoming(this@ChatActivity, it) }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     private fun goSplash() {
         startActivity(
             Intent(this, SplashActivity::class.java)
@@ -270,6 +360,8 @@ class ChatActivity : AppCompatActivity() {
         private const val EXTRA_TITLE = "conversation_title"
         private const val EXTRA_TYPE = "conversation_type"
         private const val EXTRA_MEMBER_COUNT = "member_count"
+        private const val EXTRA_PEER_ID = "peer_id"
+        private const val EXTRA_PEER_ROLE = "peer_role"
 
         fun intent(
             context: Context,
@@ -277,12 +369,16 @@ class ChatActivity : AppCompatActivity() {
             title: String,
             type: String,
             memberCount: Int,
+            peerId: Long = 0L,
+            peerRole: String? = null,
         ): Intent {
             return Intent(context, ChatActivity::class.java).apply {
                 putExtra(EXTRA_ID, conversationId)
                 putExtra(EXTRA_TITLE, title)
                 putExtra(EXTRA_TYPE, type)
                 putExtra(EXTRA_MEMBER_COUNT, memberCount)
+                putExtra(EXTRA_PEER_ID, peerId)
+                putExtra(EXTRA_PEER_ROLE, peerRole)
             }
         }
     }

@@ -36,11 +36,13 @@ class PlatformDetailActivity : AppCompatActivity() {
         targetId = intent.getLongExtra("id", 0L)
         nickname = intent.getStringExtra("nickname").orEmpty()
         images = intent.getStringArrayListExtra("images")?.toList() ?: emptyList()
+        val fromChat = intent.getBooleanExtra("from_chat", false)
+        if (fromChat) binding.chatBar.visibility = View.GONE
 
         bind()
 
-        photoAdapter = CityPhotoAdapter { url ->
-            startActivity(ImagePreviewActivity.intent(this, url))
+        photoAdapter = CityPhotoAdapter { index ->
+            startActivity(ImagePreviewActivity.intent(this, images, index))
         }
         binding.photoList.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
         binding.photoList.adapter = photoAdapter
@@ -126,7 +128,9 @@ class PlatformDetailActivity : AppCompatActivity() {
                         conversation.id,
                         conversation.title.ifBlank { nickname },
                         conversation.type,
-                        conversation.memberCount
+                        conversation.memberCount,
+                        conversation.peer?.id ?: targetId,
+                        conversation.peer?.role ?: "platform"
                     )
                 )
                 binding.chatButton.isEnabled = true
@@ -138,7 +142,7 @@ class PlatformDetailActivity : AppCompatActivity() {
     }
 
     companion object {
-        fun intent(context: Context, card: PlatformCard): Intent {
+        fun intent(context: Context, card: PlatformCard, fromChat: Boolean = false): Intent {
             val intent = Intent(context, PlatformDetailActivity::class.java)
             intent.putExtra("id", card.id)
             intent.putExtra("nickname", card.nickname)
@@ -150,6 +154,7 @@ class PlatformDetailActivity : AppCompatActivity() {
             intent.putExtra("hobbies", card.hobbies)
             intent.putExtra("bio", card.bio)
             intent.putStringArrayListExtra("images", ArrayList(card.bioImages ?: emptyList()))
+            intent.putExtra("from_chat", fromChat)
             return intent
         }
     }

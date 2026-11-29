@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.models import Conversation, Device, Message, User
+from app.models import Conversation, Device, Message, Transaction, User
 from app.schemas import (
     AdminMessageOut,
     AdminUserDetailOut,
@@ -8,6 +8,7 @@ from app.schemas import (
     ConversationOut,
     DeviceOut,
     MessageOut,
+    TransactionOut,
     UserOut,
 )
 
@@ -151,4 +152,31 @@ def admin_user_detail_out(user: User, devices: list[Device]) -> AdminUserDetailO
     return AdminUserDetailOut(
         **base.model_dump(),
         devices=[DeviceOut.model_validate(device) for device in devices],
+    )
+
+
+def transaction_to_out(
+    tx: Transaction,
+    initiator: User | None,
+    payer: User | None,
+) -> TransactionOut:
+    return TransactionOut(
+        id=tx.id,
+        conversation_id=tx.conversation_id,
+        initiator_id=tx.initiator_id or 0,
+        initiator_nickname=initiator.nickname if initiator else "",
+        initiator_avatar_url=initiator.avatar_url if initiator else None,
+        payer_id=tx.payer_id or 0,
+        payer_nickname=payer.nickname if payer else "",
+        payer_avatar_url=payer.avatar_url if payer else None,
+        amount_cents=tx.amount_cents,
+        status=tx.status,
+        payment_method=tx.payment_method,
+        qr_image_url=tx.qr_image_url,
+        qr_note=tx.qr_note,
+        created_at=tx.created_at,
+        updated_at=tx.updated_at,
+        accepted_at=tx.accepted_at,
+        paid_at=tx.paid_at,
+        rejected_at=tx.rejected_at,
     )

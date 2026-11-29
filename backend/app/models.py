@@ -240,3 +240,75 @@ class PlatformState(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, server_default=func.now(), nullable=False
     )
+
+
+class PaymentQrCode(Base):
+    """平台收款码：按收款方式维护，每种方式同时只有一个启用。"""
+
+    __tablename__ = "payment_qr_codes"
+    __table_args__ = (
+        CheckConstraint("method in ('wechat','alipay','other')", name="ck_payment_qr_method"),
+        Index("ix_payment_qr_method_enabled", "method", "enabled"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    method: Mapped[str] = mapped_column(String(16), nullable=False)
+    image_url: Mapped[str] = mapped_column(String(512), nullable=False)
+    note: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    enabled: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, server_default=func.now(), nullable=False
+    )
+
+
+class Transaction(Base):
+    """普通用户与平台用户之间的交易记录（金额以分存储）。"""
+
+    __tablename__ = "transactions"
+    __table_args__ = (
+        CheckConstraint(
+            "status in ('pending','accepted','paid','rejected')",
+            name="ck_transactions_status",
+        ),
+        CheckConstraint(
+            "payment_method is null or payment_method in ('wechat','alipay','other')",
+            name="ck_transactions_method",
+        ),
+        CheckConstraint("amount_cents > 0", name="ck_transactions_amount"),
+        Index("ix_transactions_conversation", "conversation_id"),
+        Index("ix_transactions_payer_status", "payer_id", "status"),
+        Index("ix_transactions_initiator", "initiator_id"),
+        Index("ix_transactions_created", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(
+        ForeignKey("conversations.id", ondelete="CASCADE"), nullable=False
+    )
+    initiator_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    payer_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    amount_cents: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(16), default="pending", server_default=text("'pending'"), nullable=False
+    )
+    payment_method: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    qr_image_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    qr_note: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, server_default=func.now(), nullable=False
+    )
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    rejected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

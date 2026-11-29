@@ -82,3 +82,22 @@ fun formatChatTime(iso: String?): String {
         }
     }.getOrDefault("")
 }
+
+
+fun formatYuan(cents: Long): String {
+    val sign = if (cents < 0) "-" else ""
+    val abs = kotlin.math.abs(cents)
+    return "%s%d.%02d".format(sign, abs / 100, abs % 100)
+}
+
+fun parseYuanToCents(input: String): Long? {
+    val trimmed = input.trim()
+    if (trimmed.isEmpty()) return null
+    return runCatching {
+        val value = java.math.BigDecimal(trimmed)
+        if (value <= java.math.BigDecimal.ZERO) return null
+        val cents = value.multiply(java.math.BigDecimal(100))
+            .setScale(0, java.math.RoundingMode.HALF_UP)
+        cents.toLong()
+    }.getOrNull()
+}

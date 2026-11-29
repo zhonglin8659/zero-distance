@@ -418,6 +418,18 @@
                         <View style="@style/MeRowDivider" />
 
                         <LinearLayout
+                            android:id="@+id/rowFund"
+                            style="@style/MeRow">
+                            <TextView
+                                style="@style/MeRowLabel"
+                                android:text="平台资金管理" />
+                            <TextView
+                                style="@style/MeRowArrow"
+                                android:text="›" />
+                        </LinearLayout>
+                        <View style="@style/MeRowDivider" />
+
+                        <LinearLayout
                             android:id="@+id/rowTerminate"
                             style="@style/MeRow">
                             <TextView

@@ -178,6 +178,19 @@ interface AdminApiService {
         @Path("id") announcementId: Long,
     ): Announcement
 
+    @PATCH("api/v1/admin/announcements/{id}")
+    suspend fun updateAnnouncement(
+        @Header("Authorization") authorization: String,
+        @Path("id") announcementId: Long,
+        @Body body: AnnouncementUpdateRequest,
+    ): Announcement
+
+    @DELETE("api/v1/admin/announcements/{id}")
+    suspend fun deleteAnnouncement(
+        @Header("Authorization") authorization: String,
+        @Path("id") announcementId: Long,
+    ): Map<String, Any>
+
     @GET("api/v1/admin/service/status")
     suspend fun serviceStatus(
         @Header("Authorization") authorization: String,
@@ -211,4 +224,41 @@ interface AdminApiService {
         @Header("Authorization") authorization: String,
         @Body body: PasswordChangeRequest,
     ): Map<String, Any>
+
+    @GET("api/v1/admin/payment-qr")
+    suspend fun paymentQrs(
+        @Header("Authorization") authorization: String,
+        @Query("method") method: String? = null,
+    ): List<PaymentQr>
+
+    @POST("api/v1/admin/payment-qr")
+    suspend fun createPaymentQr(
+        @Header("Authorization") authorization: String,
+        @Body body: PaymentQrCreateRequest,
+    ): PaymentQr
+
+    @PATCH("api/v1/admin/payment-qr/{id}")
+    suspend fun updatePaymentQr(
+        @Header("Authorization") authorization: String,
+        @Path("id") qrId: Long,
+        @Body body: PaymentQrUpdateRequest,
+    ): PaymentQr
+
+    @DELETE("api/v1/admin/payment-qr/{id}")
+    suspend fun deletePaymentQr(
+        @Header("Authorization") authorization: String,
+        @Path("id") qrId: Long,
+    ): Map<String, Any>
+
+    @GET("api/v1/admin/transactions")
+    suspend fun adminTransactions(
+        @Header("Authorization") authorization: String,
+        @Query("status") status: String? = null,
+        @Query("q") query: String? = null,
+    ): List<AdminTransaction>
+
+    @GET("api/v1/admin/transactions/summary")
+    suspend fun transactionSummary(
+        @Header("Authorization") authorization: String,
+    ): AdminTransactionSummary
 }

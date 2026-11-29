@@ -163,3 +163,55 @@ data class Announcement(
     @SerializedName("created_at") val createdAt: String? = null,
     @SerializedName("published_at") val publishedAt: String? = null,
 )
+
+
+data class PaymentQr(
+    val id: Long,
+    val method: String,
+    @SerializedName("image_url") val imageUrl: String,
+    val note: String? = null,
+    val enabled: Boolean = false,
+    @SerializedName("created_at") val createdAt: String? = null,
+)
+
+data class PaymentQrCreateRequest(
+    val method: String,
+    @SerializedName("image_url") val imageUrl: String,
+    val note: String? = null,
+)
+
+data class PaymentQrUpdateRequest(
+    @SerializedName("image_url") val imageUrl: String? = null,
+    val note: String? = null,
+    val enabled: Boolean? = null,
+)
+
+data class Transaction(
+    val id: Long,
+    @SerializedName("conversation_id") val conversationId: Long,
+    @SerializedName("initiator_id") val initiatorId: Long,
+    @SerializedName("initiator_nickname") val initiatorNickname: String = "",
+    @SerializedName("initiator_avatar_url") val initiatorAvatarUrl: String? = null,
+    @SerializedName("payer_id") val payerId: Long,
+    @SerializedName("payer_nickname") val payerNickname: String = "",
+    @SerializedName("payer_avatar_url") val payerAvatarUrl: String? = null,
+    @SerializedName("amount_cents") val amountCents: Long,
+    val status: String,
+    @SerializedName("payment_method") val paymentMethod: String? = null,
+    @SerializedName("qr_image_url") val qrImageUrl: String? = null,
+    @SerializedName("qr_note") val qrNote: String? = null,
+    @SerializedName("created_at") val createdAt: String? = null,
+    @SerializedName("updated_at") val updatedAt: String? = null,
+    @SerializedName("accepted_at") val acceptedAt: String? = null,
+    @SerializedName("paid_at") val paidAt: String? = null,
+    @SerializedName("rejected_at") val rejectedAt: String? = null,
+)
+
+data class TransactionCreateRequest(
+    @SerializedName("conversation_id") val conversationId: Long,
+    @SerializedName("amount_cents") val amountCents: Long,
+)
+
+data class TransactionAcceptRequest(
+    @SerializedName("payment_method") val paymentMethod: String,
+)
