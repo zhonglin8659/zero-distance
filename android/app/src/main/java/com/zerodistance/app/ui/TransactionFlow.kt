@@ -1,5 +1,13 @@
 package com.zerodistance.app.ui
 
+import android.Manifest
+import android.content.ContentValues
+import android.content.Context
+import android.content.pm.PackageManager
+import android.media.MediaScannerConnection
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
@@ -8,6 +16,8 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import coil.load
 import com.zerodistance.app.R
@@ -18,7 +28,12 @@ import com.zerodistance.core.data.TransactionAcceptRequest
 import com.zerodistance.core.util.formatYuan
 import com.zerodistance.core.util.fullImageUrl
 import com.zerodistance.core.util.showToast
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.File
 
 /** 处理普通用户收到的交易请求：接受/拒绝、选择收款方式、扫码支付、确认已支付。 */
 object TransactionFlow {
@@ -26,6 +41,8 @@ object TransactionFlow {
 
     private val METHOD_LABELS = arrayOf("微信", "支付宝", "其他")
     private val METHOD_VALUES = arrayOf("wechat", "alipay", "other")
+
+    private const val SAVE_PERMISSION_REQ = 9001
 
     fun handleIncoming(activity: AppCompatActivity, tx: Transaction) {
         if (tx.payerId <= 0L) return
@@ -144,6 +161,7 @@ object TransactionFlow {
         val noteText = view.findViewById<TextView>(R.id.txNote)
         val qrImage = view.findViewById<ImageView>(R.id.txQr)
         val noQr = view.findViewById<TextView>(R.id.txNoQr)
+        val saveBtn = view.findViewById<TextView>(R.id.txSave)
 
         amountText.text = "¥${formatYuan(tx.amountCents)}"
         methodText.text = "收款方式：${methodLabel(tx.paymentMethod)}"
@@ -155,10 +173,13 @@ object TransactionFlow {
         if (qrUrl.isNullOrBlank()) {
             qrImage.visibility = View.GONE
             noQr.visibility = View.VISIBLE
+            saveBtn.visibility = View.GONE
         } else {
             qrImage.visibility = View.VISIBLE
             noQr.visibility = View.GONE
             qrImage.load(qrUrl) { crossfade(true) }
+            saveBtn.visibility = View.VISIBLE
+            saveBtn.setOnClickListener { saveQrToGallery(activity, qrUrl, saveBtn) }
         }
 
         // 支付完成前不允许关闭该窗口。
@@ -183,6 +204,82 @@ object TransactionFlow {
                     showToast(activity, AuthRepository.readableError(e))
                 }
             }
+        }
+    }
+
+    /** 保存收款码图片到本地相册。 */
+    private fun saveQrToGallery(activity: AppCompatActivity, url: String, button: TextView) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+            ContextCompat.checkSelfPermission(
+                activity,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE,
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            ActivityCompat.requestPermissions(
+                activity,
+                arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
+                SAVE_PERMISSION_REQ,
+            )
+            showToast(activity, "请允许存储权限后再次点击保存")
+            return
+        }
+        if (!button.isEnabled) return
+        button.isEnabled = false
+        val original = button.text
+        button.text = "保存中…"
+        activity.lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) { downloadAndSave(activity, url) }
+            button.isEnabled = true
+            button.text = original
+            showToast(activity, if (ok) "已保存到相册" else "保存失败，请稍后重试")
+        }
+    }
+
+    private fun downloadAndSave(context: Context, url: String): Boolean {
+        return try {
+            val client = OkHttpClient()
+            val request = Request.Builder().url(url).build()
+            val bytes = client.newCall(request).execute().use { resp ->
+                if (!resp.isSuccessful) return false
+                resp.body?.bytes() ?: return false
+            }
+            val fileName = "zd_pay_${System.currentTimeMillis()}.jpg"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val resolver = context.contentResolver
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+                    put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                    put(
+                        MediaStore.Images.Media.RELATIVE_PATH,
+                        Environment.DIRECTORY_PICTURES + "/ZeroDistance",
+                    )
+                    put(MediaStore.Images.Media.IS_PENDING, 1)
+                }
+                val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                    ?: return false
+                resolver.openOutputStream(uri)?.use { it.write(bytes) } ?: return false
+                values.clear()
+                values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+                true
+            } else {
+                val dir = File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
+                    "ZeroDistance",
+                )
+                if (!dir.exists()) dir.mkdirs()
+                val file = File(dir, fileName)
+                file.writeBytes(bytes)
+                MediaScannerConnection.scanFile(
+                    context,
+                    arrayOf(file.absolutePath),
+                    arrayOf("image/jpeg"),
+                    null,
+                )
+                true
+            }
+        } catch (e: Exception) {
+            false
         }
     }
 
